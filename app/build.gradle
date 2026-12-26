@@ -1,0 +1,83 @@
+apply plugin: 'com.android.application'
+
+def localSigning = new Properties()
+def localSigningFile = file('signing.properties')
+if (localSigningFile.exists()) {
+    localSigningFile.withInputStream { localSigning.load(it) }
+}
+def hasLocalSigning = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every {
+    localSigning.getProperty(it)?.trim()
+}
+
+android {
+    namespace 'com.farbod.mahsa.bridge'
+    compileSdk 35
+
+    sourceSets {
+        main {
+            assets.srcDirs = [file("$buildDir/generated/bridge-assets")]
+        }
+    }
+
+    if (hasLocalSigning) {
+        signingConfigs {
+            localBeta {
+                storeFile file(localSigning.getProperty('storeFile'))
+                storePassword localSigning.getProperty('storePassword')
+                keyAlias localSigning.getProperty('keyAlias')
+                keyPassword localSigning.getProperty('keyPassword')
+            }
+        }
+    }
+
+    defaultConfig {
+        applicationId 'com.farbod.mahsa.bridge.beta'
+        minSdk 26
+        targetSdk 28
+        versionCode 8
+        versionName '0.2.6'
+    }
+
+    buildTypes {
+        debug {
+            if (hasLocalSigning) signingConfig signingConfigs.localBeta
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { }
+
+def bridgeCertificate = file("$buildDir/generated/bridge-assets/bridge-local.p12")
+tasks.register('generateBridgeLocalCertificate') {
+    outputs.file bridgeCertificate
+    doLast {
+        if (bridgeCertificate.exists()) return
+        bridgeCertificate.parentFile.mkdirs()
+        def suffix = System.getProperty('os.name').toLowerCase().contains('windows') ? '.exe' : ''
+        def keytool = new File(System.getProperty('java.home'), "bin/keytool${suffix}")
+        exec {
+            commandLine keytool.absolutePath,
+                    '-genkeypair',
+                    '-alias', 'bridge-local',
+                    '-keyalg', 'RSA',
+                    '-keysize', '2048',
+                    '-validity', '3650',
+                    '-dname', 'CN=MahsaNG Bridge Local Proxy',
+                    '-ext', 'SAN=dns:*.mahsaserver.com,dns:mahsaserver.com',
+                    '-keystore', bridgeCertificate.absolutePath,
+                    '-storetype', 'PKCS12',
+                    '-storepass', 'bridge-local',
+                    '-keypass', 'bridge-local',
+                    '-noprompt'
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('generateBridgeLocalCertificate')
+}

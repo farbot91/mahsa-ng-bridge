@@ -1,0 +1,6 @@
+# Copy this file to signing.properties and fill in values for a private local keystore.
+# This file is optional; the default debug signing key is used when signing.properties is absent.
+storeFile=mahsa-bridge-beta-debug.keystore
+storePassword=
+keyAlias=
+keyPassword=

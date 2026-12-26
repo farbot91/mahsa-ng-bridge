@@ -1,0 +1,23 @@
+# Gradle and Android build output
+.gradle/
+**/.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+
+# Local signing material
+app/signing.properties
+app/*.keystore
+app/*.jks
+app/src/main/assets/bridge-local.p12
+
+# Build artifacts and private test screenshots
+*.apk
+*.aab
+install-screen.png
+MahsaNG-Bridge-icon-preview.png
+
+# Unused local dependency cache
+app/libs/*.aar
+third_party/
